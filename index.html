@@ -521,13 +521,68 @@
     logoutButton.style.display = loggedIn ? "" : "none";
   }
 
-  async function refreshAuthUI(session) {
-    if (!session) {
-      setFormVisibility(false);
-      authHeading.textContent = "Join the Confidence Pool";
-      authMessage.textContent = "Create your player account to enter the pool.";
-      return;
+let currentEntryId = null;
+
+async function refreshAuthUI(session) {
+  if (!session) {
+    currentEntryId = null;
+    setFormVisibility(false);
+    authHeading.textContent = "Join the Confidence Pool";
+    authMessage.textContent = "Create your player account to enter the pool.";
+    document.getElementById("bracket").style.display = "none";
+    return;
+  }
+
+  const { data, error } = await supabaseClient
+    .from("profiles")
+    .select("display_name")
+    .eq("id", session.user.id)
+    .maybeSingle();
+
+  setFormVisibility(true);
+
+  if (error) {
+    authHeading.textContent = "You're logged in!";
+    authMessage.textContent = "Your account is active.";
+    showStatus("We couldn't load your display name: " + error.message);
+    return;
+  }
+
+  try {
+    const { data: existingEntry, error: lookupError } =
+      await supabaseClient
+        .from("entries")
+        .select("id")
+        .eq("user_id", session.user.id)
+        .maybeSingle();
+
+    if (lookupError) throw lookupError;
+
+    if (existingEntry) {
+      currentEntryId = existingEntry.id;
+    } else {
+      const { data: newEntry, error: insertError } =
+        await supabaseClient
+          .from("entries")
+          .insert({ user_id: session.user.id })
+          .select("id")
+          .single();
+
+      if (insertError) throw insertError;
+
+      currentEntryId = newEntry.id;
     }
+  } catch (entryError) {
+    showStatus("Entry setup failed: " + entryError.message);
+    return;
+  }
+
+  const name = data?.display_name || "Player";
+
+  authHeading.textContent = "Welcome, " + name + "!";
+  authMessage.textContent = "Your pool entry is ready.";
+  showStatus("Your player entry is connected!");
+}
 
     const { data, error } = await supabaseClient
       .from("profiles")
