@@ -600,10 +600,11 @@ async function refreshAuthUI(session) {
     }
 
     const name = data?.display_name || "Player";
-    authHeading.textContent = "Welcome, " + name + "!";
-    authMessage.textContent = "You're logged in to the CFP Confidence Pool.";
-  }
 
+authHeading.textContent = "Welcome, " + name + "!";
+authMessage.textContent = "Your pool entry is ready.";
+showStatus("Your player entry is connected!");
+}
   signupButton.addEventListener("click", async () => {
     const displayName = displayNameInput.value.trim();
     const email = emailInput.value.trim();
