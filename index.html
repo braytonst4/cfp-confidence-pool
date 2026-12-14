@@ -481,11 +481,167 @@
 <script src="config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
+
 <script>
   const supabaseClient = window.supabase.createClient(
     SUPABASE_URL,
     SUPABASE_PUBLISHABLE_KEY
   );
+
+  const displayNameInput = document.getElementById("display-name");
+  const emailInput = document.getElementById("email");
+  const passwordInput = document.getElementById("password");
+  const signupButton = document.getElementById("signup-button");
+  const loginButton = document.getElementById("login-button");
+  const logoutButton = document.getElementById("logout-button");
+  const authStatus = document.getElementById("auth-status");
+  const authHeading = document.getElementById("auth-heading");
+  const authMessage = document.getElementById("auth-message");
+
+  function showStatus(message) {
+    authStatus.textContent = message;
+  }
+
+  function setFormVisibility(loggedIn) {
+    document.querySelectorAll("#enter label, #enter input").forEach(element => {
+      element.style.display = loggedIn ? "none" : "";
+    });
+
+    signupButton.style.display = loggedIn ? "none" : "";
+    loginButton.style.display = loggedIn ? "none" : "";
+    logoutButton.style.display = loggedIn ? "" : "none";
+  }
+
+  async function refreshAuthUI(session) {
+    if (!session) {
+      setFormVisibility(false);
+      authHeading.textContent = "Join the Confidence Pool";
+      authMessage.textContent = "Create your player account to enter the pool.";
+      return;
+    }
+
+    const { data, error } = await supabaseClient
+      .from("profiles")
+      .select("display_name")
+      .eq("id", session.user.id)
+      .maybeSingle();
+
+    setFormVisibility(true);
+
+    if (error) {
+      authHeading.textContent = "You're logged in!";
+      authMessage.textContent = "Your account is active.";
+      showStatus("We couldn't load your display name: " + error.message);
+      return;
+    }
+
+    const name = data?.display_name || "Player";
+    authHeading.textContent = "Welcome, " + name + "!";
+    authMessage.textContent = "You're logged in to the CFP Confidence Pool.";
+  }
+
+  signupButton.addEventListener("click", async () => {
+    const displayName = displayNameInput.value.trim();
+    const email = emailInput.value.trim();
+    const password = passwordInput.value;
+
+    if (!displayName || !email || !password) {
+      showStatus("Please complete all three fields.");
+      return;
+    }
+
+    if (displayName.length > 30) {
+      showStatus("Your display name must be 30 characters or fewer.");
+      return;
+    }
+
+    if (password.length < 8) {
+      showStatus("Your password must be at least 8 characters.");
+      return;
+    }
+
+    signupButton.disabled = true;
+    showStatus("Creating your account...");
+
+    const { data, error } = await supabaseClient.auth.signUp({
+      email,
+      password,
+      options: {
+        data: { display_name: displayName }
+      }
+    });
+
+    signupButton.disabled = false;
+
+    if (error) {
+      showStatus(error.message);
+      return;
+    }
+
+    if (data.session) {
+      showStatus("Account created successfully!");
+      await refreshAuthUI(data.session);
+    } else {
+      showStatus("Account created, but no login session was returned. Check your Supabase email confirmation setting.");
+    }
+  });
+
+  loginButton.addEventListener("click", async () => {
+    const email = emailInput.value.trim();
+    const password = passwordInput.value;
+
+    if (!email || !password) {
+      showStatus("Enter your email and password.");
+      return;
+    }
+
+    loginButton.disabled = true;
+    showStatus("Logging in...");
+
+    const { data, error } = await supabaseClient.auth.signInWithPassword({
+      email,
+      password
+    });
+
+    loginButton.disabled = false;
+
+    if (error) {
+      showStatus(error.message);
+      return;
+    }
+
+    showStatus("Login successful!");
+    await refreshAuthUI(data.session);
+  });
+
+  logoutButton.addEventListener("click", async () => {
+    const { error } = await supabaseClient.auth.signOut();
+
+    if (error) {
+      showStatus(error.message);
+      return;
+    }
+
+    displayNameInput.value = "";
+    emailInput.value = "";
+    passwordInput.value = "";
+    showStatus("You have logged out.");
+    await refreshAuthUI(null);
+  });
+
+  supabaseClient.auth.onAuthStateChange((event, session) => {
+    refreshAuthUI(session);
+  });
+
+  supabaseClient.auth.getSession().then(({ data, error }) => {
+    if (error) {
+      showStatus(error.message);
+      return;
+    }
+    refreshAuthUI(data.session);
+  });
+</script>
+
 
   supabaseClient
     .from("teams")
