@@ -521,6 +521,110 @@
     logoutButton.style.display = loggedIn ? "" : "none";
   }
 
+async function loadBracket() {
+  const status = document.getElementById("bracket-status");
+  const container = document.getElementById("bracket-games");
+
+  status.textContent = "Loading playoff games...";
+  container.innerHTML = "";
+
+  const { data: games, error: gamesError } = await supabaseClient
+    .from("games")
+    .select("id, round, game_number, team_a_id, team_b_id, source_game_a_id, source_game_b_id")
+    .order("game_number");
+
+  if (gamesError) {
+    status.textContent = "Couldn't load games: " + gamesError.message;
+    return;
+  }
+
+  const { data: teams, error: teamsError } = await supabaseClient
+    .from("teams")
+    .select("id, name, seed");
+
+  if (teamsError) {
+    status.textContent = "Couldn't load teams: " + teamsError.message;
+    return;
+  }
+
+  const teamById = {};
+  teams.forEach(team => {
+    teamById[team.id] = team;
+  });
+
+  const gameById = {};
+  games.forEach(game => {
+    gameById[game.id] = game;
+  });
+
+  function getTeamLabel(teamId) {
+    const team = teamById[teamId];
+    return team ? `(${team.seed}) ${team.name}` : "TBD";
+  }
+
+  function getSourceLabel(gameId) {
+    const source = gameById[gameId];
+
+    if (!source) return "TBD";
+
+    const roundName = source.round.replace("_", " ");
+    return `Winner of ${roundName} game ${source.game_number}`;
+  }
+
+  const roundNames = {
+    first_round: "First Round",
+    quarterfinal: "Quarterfinals",
+    semifinal: "Semifinals",
+    championship: "National Championship"
+  };
+
+  const roundOrder = [
+    "first_round",
+    "quarterfinal",
+    "semifinal",
+    "championship"
+  ];
+
+  roundOrder.forEach(round => {
+    const roundGames = games
+      .filter(game => game.round === round)
+      .sort((a, b) => a.game_number - b.game_number);
+
+    if (roundGames.length === 0) return;
+
+    const heading = document.createElement("h3");
+    heading.textContent = roundNames[round];
+    heading.style.marginTop = "30px";
+    container.appendChild(heading);
+
+    roundGames.forEach(game => {
+      const teamA = game.team_a_id
+        ? getTeamLabel(game.team_a_id)
+        : getSourceLabel(game.source_game_a_id);
+
+      const teamB = game.team_b_id
+        ? getTeamLabel(game.team_b_id)
+        : getSourceLabel(game.source_game_b_id);
+
+      const card = document.createElement("div");
+      card.className = "leaderboard";
+      card.style.marginBottom = "12px";
+
+      const title = document.createElement("strong");
+      title.textContent = `Game ${game.game_number}`;
+
+      const matchup = document.createElement("p");
+      matchup.textContent = `${teamA}  vs.  ${teamB}`;
+
+      card.appendChild(title);
+      card.appendChild(matchup);
+      container.appendChild(card);
+    });
+  });
+
+  status.textContent = `Successfully loaded ${games.length} playoff games and ${teams.length} teams.`;
+}
+
 let currentEntryId = null;
 
 async function refreshAuthUI(session) {
