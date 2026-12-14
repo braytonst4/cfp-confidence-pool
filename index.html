@@ -584,27 +584,7 @@ async function refreshAuthUI(session) {
   showStatus("Your player entry is connected!");
 }
 
-    const { data, error } = await supabaseClient
-      .from("profiles")
-      .select("display_name")
-      .eq("id", session.user.id)
-      .maybeSingle();
-
-    setFormVisibility(true);
-
-    if (error) {
-      authHeading.textContent = "You're logged in!";
-      authMessage.textContent = "Your account is active.";
-      showStatus("We couldn't load your display name: " + error.message);
-      return;
-    }
-
-    const name = data?.display_name || "Player";
-
-authHeading.textContent = "Welcome, " + name + "!";
-authMessage.textContent = "Your pool entry is ready.";
-showStatus("Your player entry is connected!");
-}
+    
   signupButton.addEventListener("click", async () => {
     const displayName = displayNameInput.value.trim();
     const email = emailInput.value.trim();
