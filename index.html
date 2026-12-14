@@ -642,23 +642,5 @@
   });
 </script>
 
-
-  supabaseClient
-    .from("teams")
-    .select("id")
-    .limit(1)
-    .then(({ data, error }) => {
-      const status = document.createElement("p");
-      status.style.textAlign = "center";
-      status.style.padding = "12px";
-
-      status.textContent = error
-        ? "Database connection error: " + error.message
-        : "Database connection successful!";
-
-      document.body.appendChild(status);
-    });
-</script>
-
 </body>
 </html>
