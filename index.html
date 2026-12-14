@@ -687,6 +687,7 @@ async function refreshAuthUI(session) {
   authMessage.textContent = "Your pool entry is ready.";
   showStatus("Your player entry is connected!");
   document.getElementById("bracket").style.display = "block";
+  await loadBracket();
 }
 
     
