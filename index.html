@@ -441,5 +441,29 @@
 </footer>
 <script src="config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<script>
+  const supabaseClient = window.supabase.createClient(
+    SUPABASE_URL,
+    SUPABASE_PUBLISHABLE_KEY
+  );
+
+  supabaseClient
+    .from("teams")
+    .select("id")
+    .limit(1)
+    .then(({ data, error }) => {
+      const status = document.createElement("p");
+      status.style.textAlign = "center";
+      status.style.padding = "12px";
+
+      status.textContent = error
+        ? "Database connection error: " + error.message
+        : "Database connection successful!";
+
+      document.body.appendChild(status);
+    });
+</script>
+
 </body>
 </html>
